@@ -1,0 +1,9 @@
+{
+  "name": "carolin-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Carolin 个人效率工作台",
+  "scripts": {
+    "start": "npx serve ."
+  }
+}

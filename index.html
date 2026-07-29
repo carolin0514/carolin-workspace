@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0A1628">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Carolin">
+    <meta name="description" content="Carolin 个人效率工作台 - 待办、学习、数学题库、收支、体重追踪">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="icon" type="image/png" href="favicon-32.png">
+    <title>Carolin · 个人效率工作台</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="sections.css">
+</head>
+<body>
+
+<!-- ===== 顶部导航栏 ===== -->
+<header class="topbar">
+    <div class="topbar-brand">
+        <div class="brand-logo">C</div>
+        <div>
+            <div class="brand-name">Carolin</div>
+            <div class="brand-tag">个人效率工作台</div>
+        </div>
+    </div>
+    <nav class="topbar-nav">
+        <button class="nav-item active" data-section="dashboard">总览</button>
+        <button class="nav-item" data-section="todo">日常待办</button>
+        <button class="nav-item" data-section="study">学习提醒</button>
+        <button class="nav-item" data-section="math">数学题库</button>
+        <button class="nav-item" data-section="finance">收支记录</button>
+        <button class="nav-item" data-section="weight">体重追踪</button>
+    </nav>
+    <div class="topbar-time" id="topbarTime">--:--</div>
+</header>
+
+<!-- ===== 主容器 ===== -->
+<main class="main-container">
+
+    <!-- ========== 总览 ========== -->
+    <section class="section active" id="section-dashboard">
+        <div class="section-header">
+            <div class="section-title">总览</div>
+            <div class="section-subtitle" id="dashboardDate"></div>
+        </div>
+        <!-- 快捷路径 -->
+        <div class="quick-nav" id="quickNav">
+            <button class="quick-nav-item" data-section="todo">
+                <span class="quick-nav-icon" style="background:rgba(74,144,226,0.15)">📋</span>
+                <span class="quick-nav-label">日常待办</span>
+            </button>
+            <button class="quick-nav-item" data-section="study">
+                <span class="quick-nav-icon" style="background:rgba(0,212,255,0.15)">📖</span>
+                <span class="quick-nav-label">学习提醒</span>
+            </button>
+            <button class="quick-nav-item" data-section="math">
+                <span class="quick-nav-icon" style="background:rgba(179,136,255,0.15)">📚</span>
+                <span class="quick-nav-label">数学题库</span>
+            </button>
+            <button class="quick-nav-item" data-section="finance">
+                <span class="quick-nav-icon" style="background:rgba(0,230,118,0.15)">💰</span>
+                <span class="quick-nav-label">收支记录</span>
+            </button>
+            <button class="quick-nav-item" data-section="weight">
+                <span class="quick-nav-icon" style="background:rgba(255,158,64,0.15)">⚖️</span>
+                <span class="quick-nav-label">体重追踪</span>
+            </button>
+        </div>
+        <div class="grid grid-3" id="dashboardGrid" style="margin-top:20px">
+            <!-- 由 JS 渲染 -->
+        </div>
+    </section>
+
+    <!-- ========== 日常待办 ========== -->
+    <section class="section" id="section-todo">
+        <div class="section-header">
+            <div class="section-title">日常待办</div>
+            <div class="section-subtitle">管理每日任务，保持专注高效</div>
+        </div>
+        <div class="grid grid-2">
+            <div class="card">
+                <div class="card-title">
+                    <div class="card-title-icon" style="background:rgba(74,144,226,0.15)">✦</div>
+                    新增任务
+                </div>
+                <div style="display:flex;flex-direction:column;gap:12px">
+                    <input class="input" id="todoInput" placeholder="输入待办事项..." onkeydown="if(event.key==='Enter')Todo.add()">
+                    <div style="display:flex;gap:12px">
+                        <select class="select" id="todoPriority" style="flex:1">
+                            <option value="high">高优先级</option>
+                            <option value="medium" selected>中优先级</option>
+                            <option value="low">低优先级</option>
+                        </select>
+                        <input type="date" class="input" id="todoDate" style="flex:1">
+                    </div>
+                    <button class="btn btn-primary" onclick="Todo.add()">+ 添加任务</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">
+                    <div class="card-title-icon" style="background:rgba(0,212,255,0.15)">📊</div>
+                    今日统计
+                </div>
+                <div class="stat-row" id="todoStats"></div>
+                <div style="margin-top:20px">
+                    <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">完成进度</div>
+                    <div class="progress-bar"><div class="progress-fill" id="todoProgress" style="width:0%"></div></div>
+                </div>
+            </div>
+        </div>
+        <div class="card" style="margin-top:20px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+                <div class="card-title" style="margin:0">
+                    <div class="card-title-icon" style="background:rgba(0,230,118,0.15)">📋</div>
+                    任务列表
+                </div>
+                <div style="display:flex;gap:8px">
+                    <button class="btn btn-ghost btn-sm todo-filter active" data-filter="all">全部</button>
+                    <button class="btn btn-ghost btn-sm todo-filter" data-filter="today">今日</button>
+                    <button class="btn btn-ghost btn-sm todo-filter" data-filter="pending">待完成</button>
+                    <button class="btn btn-ghost btn-sm todo-filter" data-filter="done">已完成</button>
+                </div>
+            </div>
+            <div id="todoList"></div>
+        </div>
+    </section>
+
+    <!-- ========== 学习提醒 ========== -->
+    <section class="section" id="section-study">
+        <div class="section-header">
+            <div class="section-title">学习提醒</div>
+            <div class="section-subtitle">制定学习计划，坚持每日进步</div>
+        </div>
+        <div class="grid grid-3">
+            <!-- 英语 -->
+            <div class="card study-card" data-subject="english">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+                    <div class="card-title" style="margin:0">
+                        <div class="card-title-icon" style="background:rgba(74,144,226,0.15)">🔤</div>
+                        英语学习
+                    </div>
+                    <span class="tag tag-blue">每日</span>
+                </div>
+                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">不背单词 · 词汇积累</p>
+                <a href="https://www.bbdc.cn/" target="_blank" rel="noopener" class="btn btn-primary" style="width:100%;justify-content:center;text-decoration:none;margin-bottom:16px">
+                    📱 跳转不背单词
+                </a>
+                <div style="display:flex;gap:10px;margin-bottom:12px">
+                    <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px;cursor:pointer">
+                        <input type="checkbox" id="studyEngRemind" onchange="Study.toggleRemind('english', this.checked)">
+                        提醒
+                    </label>
+                    <input type="time" class="input" id="studyEngTime" style="flex:1;padding:4px 8px;font-size:12px" onchange="Study.setTime('english', this.value)">
+                </div>
+                <div id="studyEngTasks"></div>
+                <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:10px" onclick="Study.addTask('english')">+ 添加学习项</button>
+            </div>
+            <!-- 高数 -->
+            <div class="card study-card" data-subject="math">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+                    <div class="card-title" style="margin:0">
+                        <div class="card-title-icon" style="background:rgba(0,212,255,0.15)">📐</div>
+                        高等数学
+                    </div>
+                    <span class="tag tag-cyan">每日</span>
+                </div>
+                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">极限 · 微积分 · 级数</p>
+                <div style="display:flex;gap:10px;margin-bottom:12px">
+                    <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px;cursor:pointer">
+                        <input type="checkbox" id="studyMathRemind" onchange="Study.toggleRemind('math', this.checked)">
+                        提醒
+                    </label>
+                    <input type="time" class="input" id="studyMathTime" style="flex:1;padding:4px 8px;font-size:12px" onchange="Study.setTime('math', this.value)">
+                </div>
+                <div id="studyMathTasks"></div>
+                <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:10px" onclick="Study.addTask('math')">+ 添加学习项</button>
+            </div>
+            <!-- 线代 -->
+            <div class="card study-card" data-subject="linear">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+                    <div class="card-title" style="margin:0">
+                        <div class="card-title-icon" style="background:rgba(179,136,255,0.15)">📏</div>
+                        线性代数
+                    </div>
+                    <span class="tag tag-purple">每日</span>
+                </div>
+                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">矩阵 · 向量 · 特征值</p>
+                <div style="display:flex;gap:10px;margin-bottom:12px">
+                    <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px;cursor:pointer">
+                        <input type="checkbox" id="studyLinearRemind" onchange="Study.toggleRemind('linear', this.checked)">
+                        提醒
+                    </label>
+                    <input type="time" class="input" id="studyLinearTime" style="flex:1;padding:4px 8px;font-size:12px" onchange="Study.setTime('linear', this.value)">
+                </div>
+                <div id="studyLinearTasks"></div>
+                <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:10px" onclick="Study.addTask('linear')">+ 添加学习项</button>
+            </div>
+        </div>
+        <!-- 学习统计 -->
+        <div class="card" style="margin-top:20px">
+            <div class="card-title">
+                <div class="card-title-icon" style="background:rgba(0,230,118,0.15)">📈</div>
+                本周学习打卡
+            </div>
+            <div id="studyWeekChart"></div>
+        </div>
+    </section>
+
+    <!-- ========== 数学题库 ========== -->
+    <section class="section" id="section-math">
+        <div class="section-header">
+            <div class="section-title">数学题目收集</div>
+            <div class="section-subtitle">上传题目照片，分类归档，记录解析，便于长期复盘</div>
+        </div>
+        <div class="grid grid-2">
+            <div class="card">
+                <div class="card-title">
+                    <div class="card-title-icon" style="background:rgba(74,144,226,0.15)">📷</div>
+                    上传题目
+                </div>
+                <div style="display:flex;flex-direction:column;gap:12px">
+                    <div class="upload-zone" id="mathUploadZone" onclick="document.getElementById('mathFileInput').click()">
+                        <div style="font-size:32px;opacity:0.4">📤</div>
+                        <div style="font-size:13px;margin-top:8px">点击或拖拽上传题目图片</div>
+                        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">支持 JPG / PNG</div>
+                        <input type="file" id="mathFileInput" accept="image/*" multiple style="display:none" onchange="MathLib.handleFiles(this.files)">
+                    </div>
+                    <select class="select" id="mathCategory">
+                        <option value="calculus">微积分</option>
+                        <option value="linear">线性代数</option>
+                        <option value="algebra">高等代数</option>
+                        <option value="geometry">解析几何</option>
+                        <option value="other">其他</option>
+                    </select>
+                    <input class="input" id="mathTitle" placeholder="题目简述（可选）">
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">
+                    <div class="card-title-icon" style="background:rgba(0,212,255,0.15)">🗂️</div>
+                    题库统计
+                </div>
+                <div class="stat-row" id="mathStats"></div>
+            </div>
+        </div>
+        <div class="card" style="margin-top:20px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+                <div class="card-title" style="margin:0">
+                    <div class="card-title-icon" style="background:rgba(179,136,255,0.15)">📚</div>
+                    题目归档
+                </div>
+                <div style="display:flex;gap:8px" id="mathFilters">
+                    <button class="btn btn-ghost btn-sm math-filter active" data-cat="all">全部</button>
+                    <button class="btn btn-ghost btn-sm math-filter" data-cat="calculus">微积分</button>
+                    <button class="btn btn-ghost btn-sm math-filter" data-cat="linear">线代</button>
+                    <button class="btn btn-ghost btn-sm math-filter" data-cat="algebra">高代</button>
+                    <button class="btn btn-ghost btn-sm math-filter" data-cat="geometry">几何</button>
+                    <button class="btn btn-ghost btn-sm math-filter" data-cat="other">其他</button>
+                </div>
+            </div>
+            <div id="mathList"></div>
+        </div>
+    </section>
+
+    <!-- ========== 收支记录 ========== -->
+    <section class="section" id="section-finance">
+        <div class="section-header">
+            <div class="section-title">收支记录</div>
+            <div class="section-subtitle">日常记账，支持微信账单识别与手动录入</div>
+        </div>
+        <div class="grid grid-3">
+            <div class="card">
+                <div class="stat-row">
+                    <div class="stat-item">
+                        <div class="stat-value" style="color:var(--accent-green)" id="finIncome">¥0</div>
+                        <div class="stat-label">本月收入</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="stat-row">
+                    <div class="stat-item">
+                        <div class="stat-value" style="color:var(--accent-red)" id="finExpense">¥0</div>
+                        <div class="stat-label">本月支出</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="stat-row">
+                    <div class="stat-item">
+                        <div class="stat-value" style="color:var(--accent-cyan)" id="finBalance">¥0</div>
+                        <div class="stat-label">本月结余</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="grid grid-2" style="margin-top:20px">
+            <div class="card">
+                <div class="card-title">
+                    <div class="card-title-icon" style="background:rgba(0,230,118,0.15)">💬</div>
+                    微信账单识别
+                </div>
+                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px">上传微信账单截图，自动识别支出记录。也可粘贴账单文本批量导入。</p>
+                <div class="upload-zone" id="finUploadZone" onclick="document.getElementById('finFileInput').click()" style="padding:20px">
+                    <div style="font-size:28px;opacity:0.4">🖼️</div>
+                    <div style="font-size:13px;margin-top:6px">上传微信账单截图</div>
+                    <input type="file" id="finFileInput" accept="image/*" style="display:none" onchange="Finance.handleImage(this.files[0])">
+                </div>
+                <div style="margin-top:12px">
+                    <textarea class="textarea" id="finPasteText" placeholder="或粘贴账单文本（每行一条，格式：日期 商家 金额）&#10;例如：2026-07-29 便利店 15.50" style="font-size:12px;min-height:60px"></textarea>
+                    <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:8px" onclick="Finance.parsePaste()">识别导入</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">
+                    <div class="card-title-icon" style="background:rgba(74,144,226,0.15)">✏️</div>
+                    手动录入
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px">
+                    <div style="display:flex;gap:10px">
+                        <select class="select" id="finType" style="flex:1">
+                            <option value="expense">支出</option>
+                            <option value="income">收入</option>
+                        </select>
+                        <input type="number" class="input" id="finAmount" placeholder="金额" style="flex:1" step="0.01">
+                    </div>
+                    <select class="select" id="finCat">
+                        <option value="food">🍽️ 餐饮</option>
+                        <option value="transport">🚌 交通</option>
+                        <option value="shop">🛍️ 购物</option>
+                        <option value="live">🏠 生活</option>
+                        <option value="study">📖 学习</option>
+                        <option value="entertain">🎮 娱乐</option>
+                        <option value="medical">💊 医疗</option>
+                        <option value="other">📦 其他</option>
+                    </select>
+                    <input class="input" id="finNote" placeholder="备注（商家/说明）">
+                    <input type="date" class="input" id="finDate">
+                    <button class="btn btn-primary" onclick="Finance.add()">+ 记一笔</button>
+                </div>
+            </div>
+        </div>
+        <div class="card" style="margin-top:20px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+                <div class="card-title" style="margin:0">
+                    <div class="card-title-icon" style="background:rgba(255,158,64,0.15)">📒</div>
+                    账单明细
+                </div>
+                <div style="display:flex;gap:8px" id="finFilters">
+                    <button class="btn btn-ghost btn-sm fin-filter active" data-cat="all">全部</button>
+                    <button class="btn btn-ghost btn-sm fin-filter" data-cat="food">餐饮</button>
+                    <button class="btn btn-ghost btn-sm fin-filter" data-cat="transport">交通</button>
+                    <button class="btn btn-ghost btn-sm fin-filter" data-cat="shop">购物</button>
+                    <button class="btn btn-ghost btn-sm fin-filter" data-cat="live">生活</button>
+                </div>
+            </div>
+            <div id="finList"></div>
+        </div>
+    </section>
+
+    <!-- ========== 体重追踪 ========== -->
+    <section class="section" id="section-weight">
+        <div class="section-header">
+            <div class="section-title">体重追踪</div>
+            <div class="section-subtitle">目标：一个月减重 15 斤 · 每日记录，见证变化</div>
+        </div>
+        <div class="grid grid-3">
+            <div class="card">
+                <div class="card-title">
+                    <div class="card-title-icon" style="background:rgba(74,144,226,0.15)">⚖️</div>
+                    当前体重
+                </div>
+                <div class="stat-value" style="color:var(--accent-cyan)" id="weightCurrent">--</div>
+                <div class="stat-label" id="weightCurrentDate">暂无记录</div>
+            </div>
+            <div class="card">
+                <div class="card-title">
+                    <div class="card-title-icon" style="background:rgba(0,230,118,0.15)">🎯</div>
+                    减重进度
+                </div>
+                <div class="stat-value" style="color:var(--accent-green)" id="weightLoss">0.0</div>
+                <div class="stat-label">已减重（斤）</div>
+                <div style="margin-top:12px">
+                    <div class="progress-bar"><div class="progress-fill" id="weightProgress" style="width:0%"></div></div>
+                    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px">
+                        <span id="weightProgressText">0 / 15 斤</span>
+                        <span id="weightProgressPercent">0%</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">
+                    <div class="card-title-icon" style="background:rgba(255,158,64,0.15)">📅</div>
+                    记录体重
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px">
+                    <input type="date" class="input" id="weightDate">
+                    <input type="number" class="input" id="weightValue" placeholder="体重（斤）" step="0.1">
+                    <button class="btn btn-primary" onclick="Weight.add()">+ 记录</button>
+                </div>
+            </div>
+        </div>
+        <div class="card" style="margin-top:20px">
+            <div class="card-title">
+                <div class="card-title-icon" style="background:rgba(0,212,255,0.15)">📈</div>
+                体重变化趋势
+            </div>
+            <div id="weightChart"></div>
+        </div>
+        <div class="card" style="margin-top:20px">
+            <div class="card-title">
+                <div class="card-title-icon" style="background:rgba(179,136,255,0.15)">📋</div>
+                历史记录
+            </div>
+            <div id="weightList"></div>
+        </div>
+    </section>
+
+</main>
+
+<!-- ===== 模态框 ===== -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)UI.closeModal()">
+    <div class="modal" id="modalContent"></div>
+</div>
+
+<!-- ===== Toast ===== -->
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
