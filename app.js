@@ -204,6 +204,10 @@ const Study = {
                 <label class="form-label">学习内容</label>
                 <input class="input" id="newStudyTask" placeholder="如：背50个单词 / 完成习题3.2" autofocus>
             </div>
+            <div class="form-group">
+                <label class="form-label">计划时长（分钟）</label>
+                <input class="input" id="newStudyDuration" type="number" min="0" step="5" value="30" placeholder="30">
+            </div>
             <div class="modal-footer">
                 <button class="btn btn-ghost" onclick="UI.closeModal()">取消</button>
                 <button class="btn btn-primary" onclick="Study.confirmAdd('${subject}')">添加</button>
@@ -216,11 +220,12 @@ const Study = {
     confirmAdd(subject) {
         const text = document.getElementById('newStudyTask').value.trim();
         if (!text) return;
+        const duration = parseInt(document.getElementById('newStudyDuration').value) || 0;
         const date = Util.today();
         const key = 'study_' + subject;
         const tasks = Store.get(key, {});
         if (!tasks[date]) tasks[date] = [];
-        tasks[date].push({ id: Util.uid(), text, done: false });
+        tasks[date].push({ id: Util.uid(), text, done: false, duration });
         Store.set(key, tasks);
         UI.closeModal();
         this.render();
@@ -246,8 +251,27 @@ const Study = {
             Dashboard.render();
         }
     },
+    setDailyGoal(minutes) {
+        Store.set('study_daily_goal', parseInt(minutes) || 0);
+        this.render();
+        Dashboard.render();
+    },
+    getTodayMinutes(subject) {
+        const date = Util.today();
+        const tasks = Store.get('study_' + subject, {})[date] || [];
+        return tasks.filter(t => t.done).reduce((sum, t) => sum + (t.duration || 0), 0);
+    },
+    fmtMin(min) {
+        if (min < 60) return min + ' 分钟';
+        const h = Math.floor(min / 60);
+        const m = min % 60;
+        return m > 0 ? `${h}小时${m}分` : `${h}小时`;
+    },
     render() {
         const cfg = Store.get('study_cfg', {});
+        const dailyGoal = Store.get('study_daily_goal', 120);
+        document.getElementById('studyDailyGoal').value = dailyGoal;
+
         // 同步配置到 UI
         ['Eng','Math','Linear'].forEach((s, i) => {
             const subjects = ['english','math','linear'];
@@ -255,6 +279,7 @@ const Study = {
             document.getElementById('study'+s+'Remind').checked = !!c.remind;
             if (c.time) document.getElementById('study'+s+'Time').value = c.time;
         });
+
         // 渲染各科目任务
         ['english','math','linear'].forEach(subject => {
             const cap = { english:'Eng', math:'Math', linear:'Linear' }[subject];
@@ -268,11 +293,58 @@ const Study = {
                     <div class="study-task ${t.done?'done':''}">
                         <div class="study-task-check ${t.done?'checked':''}" onclick="Study.toggleTask('${subject}','${t.id}')">${t.done?'✓':''}</div>
                         <div class="study-task-text">${Util.escape(t.text)}</div>
+                        ${t.duration ? `<span class="tag tag-blue" style="font-size:10px;padding:1px 6px">${this.fmtMin(t.duration)}</span>` : ''}
                         <button class="study-task-delete" onclick="Study.delTask('${subject}','${t.id}')">✕</button>
                     </div>
                 `).join('');
             }
         });
+
+        // 渲染今日时长统计
+        let totalMin = 0;
+        const subjectMins = {};
+        ['english','math','linear'].forEach(s => {
+            const m = this.getTodayMinutes(s);
+            subjectMins[s] = m;
+            totalMin += m;
+        });
+
+        const pct = dailyGoal > 0 ? Math.min(totalMin / dailyGoal * 100, 100) : 0;
+        const goalMet = totalMin >= dailyGoal && dailyGoal > 0;
+
+        document.getElementById('studyTimeStats').innerHTML = `
+            <div class="stat-item">
+                <div class="stat-value" style="color:${goalMet?'var(--accent-green)':'var(--accent-cyan)'}">${this.fmtMin(totalMin)}</div>
+                <div class="stat-label">今日已学时长</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" style="color:var(--accent-orange)">${this.fmtMin(dailyGoal)}</div>
+                <div class="stat-label">每日目标</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" style="color:${goalMet?'var(--accent-green)':'var(--text-secondary)'}">${goalMet?'已达标':'差 ' + this.fmtMin(Math.max(dailyGoal - totalMin, 0))}</div>
+                <div class="stat-label">目标进度</div>
+            </div>
+        `;
+
+        document.getElementById('studyTimeProgressText').textContent = `${totalMin} / ${dailyGoal} 分钟`;
+        document.getElementById('studyTimeProgress').style.width = pct + '%';
+
+        // 各科目时长明细
+        const colors = { english: 'blue', math: 'cyan', linear: 'purple' };
+        document.getElementById('studySubjectTime').innerHTML = `
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">各科目时长</div>
+            ${['english','math','linear'].map(s => `
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+                    <span class="tag tag-${colors[s]}" style="min-width:70px;justify-content:center">${this.subjects[s].name}</span>
+                    <div class="progress-bar" style="flex:1">
+                        <div class="progress-fill" style="width:${dailyGoal > 0 ? Math.min(subjectMins[s] / dailyGoal * 100, 100) : 0}%;background:${s==='english'?'linear-gradient(90deg,#4A90E2,#6BA8F0)':s==='math'?'linear-gradient(90deg,#00D4FF,#4A90E2)':'linear-gradient(90deg,#B388FF,#4A90E2)'}"></div>
+                    </div>
+                    <span style="font-size:12px;color:var(--text-secondary);min-width:60px;text-align:right">${this.fmtMin(subjectMins[s])}</span>
+                </div>
+            `).join('')}
+        `;
+
         this.renderWeekChart();
     },
     renderWeekChart() {
@@ -282,11 +354,14 @@ const Study = {
             d.setDate(d.getDate() - i);
             const ds = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
             let count = 0;
+            let minutes = 0;
             ['english','math','linear'].forEach(subject => {
                 const tasks = Store.get('study_' + subject, {})[ds] || [];
-                count += tasks.filter(t => t.done).length;
+                const done = tasks.filter(t => t.done);
+                count += done.length;
+                minutes += done.reduce((s, t) => s + (t.duration || 0), 0);
             });
-            days.push({ date: ds, count, label: ['日','一','二','三','四','五','六'][d.getDay()] });
+            days.push({ date: ds, count, minutes, label: ['日','一','二','三','四','五','六'][d.getDay()] });
         }
         const maxCount = Math.max(...days.map(d => d.count), 1);
         document.getElementById('studyWeekChart').innerHTML = `
@@ -297,10 +372,11 @@ const Study = {
                             ${d.count > 0 ? `<span class="week-count">${d.count}</span>` : ''}
                         </div>
                         <div class="week-label">${d.label}</div>
+                        <div style="font-size:9px;color:var(--text-muted);margin-top:2px">${d.minutes > 0 ? this.fmtMin(d.minutes) : '-'}</div>
                     </div>
                 `).join('')}
             </div>
-            <div style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:12px">近 7 天学习完成数（完成 3 项以上标绿）</div>
+            <div style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:12px">近 7 天学习完成数 + 时长（完成 3 项以上标绿）</div>
         `;
     }
 };
@@ -847,10 +923,14 @@ const Dashboard = {
         // 学习统计
         let studyCount = 0;
         let studyTotal = 0;
+        let studyMinutes = 0;
+        const studyGoal = Store.get('study_daily_goal', 120);
         ['english','math','linear'].forEach(s => {
             const tasks = Store.get('study_' + s, {})[today] || [];
-            studyCount += tasks.filter(t => t.done).length;
+            const done = tasks.filter(t => t.done);
+            studyCount += done.length;
             studyTotal += tasks.length;
+            studyMinutes += done.reduce((sum, t) => sum + (t.duration || 0), 0);
         });
 
         // 数学题统计
@@ -890,7 +970,7 @@ const Dashboard = {
                     <span class="dash-card-name">学习提醒</span>
                 </div>
                 <div class="dash-card-highlight">${studyCount}/${studyTotal}</div>
-                <div class="dash-card-body">今日学习完成项</div>
+                <div class="dash-card-body">今日学习 ${Study.fmtMin(studyMinutes)} / 目标 ${Study.fmtMin(studyGoal)}</div>
             </div>
             <div class="card dash-card" onclick="UI.switchSection('math')">
                 <div class="dash-card-header">

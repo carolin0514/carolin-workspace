@@ -201,6 +201,28 @@
         </div>
         <!-- 学习统计 -->
         <div class="card" style="margin-top:20px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+                <div class="card-title" style="margin:0">
+                    <div class="card-title-icon" style="background:rgba(255,158,64,0.15)">⏱️</div>
+                    每日学习时长
+                </div>
+                <div style="display:flex;align-items:center;gap:8px">
+                    <span style="font-size:12px;color:var(--text-muted)">每日目标</span>
+                    <input type="number" class="input" id="studyDailyGoal" style="width:70px;padding:6px 8px;font-size:13px;text-align:center" min="0" step="15" value="120" onchange="Study.setDailyGoal(this.value)">
+                    <span style="font-size:12px;color:var(--text-muted)">分钟</span>
+                </div>
+            </div>
+            <div class="stat-row" id="studyTimeStats" style="margin-bottom:16px"></div>
+            <div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px">
+                    <span>今日时长进度</span>
+                    <span id="studyTimeProgressText">0 / 120 分钟</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" id="studyTimeProgress" style="width:0%"></div></div>
+            </div>
+            <div id="studySubjectTime" style="margin-top:16px"></div>
+        </div>
+        <div class="card" style="margin-top:20px">
             <div class="card-title">
                 <div class="card-title-icon" style="background:rgba(0,230,118,0.15)">📈</div>
                 本周学习打卡
