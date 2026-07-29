@@ -67,9 +67,13 @@ const UI = {
     },
     switchSection(name) {
         document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.querySelectorAll('.sidebar-nav .nav-item').forEach(n => n.classList.remove('active'));
+        document.querySelectorAll('.mobile-nav-item').forEach(n => n.classList.remove('active'));
         document.getElementById('section-' + name).classList.add('active');
-        document.querySelector(`.nav-item[data-section="${name}"]`).classList.add('active');
+        const sideBtn = document.querySelector(`.sidebar-nav .nav-item[data-section="${name}"]`);
+        const mobileBtn = document.querySelector(`.mobile-nav-item[data-section="${name}"]`);
+        if (sideBtn) sideBtn.classList.add('active');
+        if (mobileBtn) mobileBtn.classList.add('active');
         // 渲染对应板块
         if (name === 'dashboard') Dashboard.render();
         if (name === 'todo') Todo.render();
@@ -1050,8 +1054,13 @@ function checkStudyReminders() {
  * 初始化
  * ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
-    // 导航
-    document.querySelectorAll('.nav-item').forEach(btn => {
+    // 侧边栏导航
+    document.querySelectorAll('.sidebar-nav .nav-item').forEach(btn => {
+        btn.addEventListener('click', () => UI.switchSection(btn.dataset.section));
+    });
+
+    // 底部导航
+    document.querySelectorAll('.mobile-nav-item').forEach(btn => {
         btn.addEventListener('click', () => UI.switchSection(btn.dataset.section));
     });
 
